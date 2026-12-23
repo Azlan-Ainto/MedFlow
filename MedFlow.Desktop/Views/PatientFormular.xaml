@@ -1,0 +1,72 @@
+﻿<UserControl x:Class="MedFlow.Desktop.Views.PatientFormular"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MedFlow.Desktop"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:MedFlow.ViewModels;assembly=MedFlow"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PatientFormularVm}"
+             Focusable="False">
+
+    <StackPanel LostKeyboardFocus="Feld_LostKeyboardFocus">
+        <Border Style="{StaticResource Reiter}">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="Bearbeiten" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IstNeu}" Value="True">
+                                <Setter Property="Text" Value="Neu" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Border>
+        <Border Style="{StaticResource Kartenflaeche}">
+            <StackPanel>
+                <TextBlock Text="{Binding Titel, Mode=OneWay}" Style="{StaticResource Kartentitel}" Margin="0,0,0,24" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBox x:Name="Vorname" Style="{StaticResource Eingabefeld}"
+                             local:Zusatz.Beschriftung="Vorname" MaxLength="100"
+                             Text="{Binding Vorname, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBox x:Name="Nachname" Grid.Column="2" Style="{StaticResource Eingabefeld}"
+                             local:Zusatz.Beschriftung="Nachname" MaxLength="100"
+                             Text="{Binding Nachname, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBox x:Name="Geburtsdatum" Grid.Row="2" Style="{StaticResource Eingabefeld}"
+                             local:Zusatz.Beschriftung="Geburtsdatum"
+                             local:Zusatz.Platzhalter="TT.MM.JJJJ"
+                             local:Zusatz.Hinweis="{Binding Altersvorschau}" MaxLength="10"
+                             Text="{Binding Geburtsdatum, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBox x:Name="Versichertennummer" Grid.Row="2" Grid.Column="2" Style="{StaticResource Eingabefeld}"
+                             local:Zusatz.Beschriftung="Versichertennummer"
+                             local:Zusatz.Hinweis="Steht auf der Gesundheitskarte" MaxLength="30"
+                             Text="{Binding Versichertennummer, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                    <Button Style="{StaticResource Knopf.Primaer}" Content="Speichern" IsDefault="True" MinWidth="112"
+                            ToolTip="Speichern (Eingabe oder Strg+S)" Click="Speichern_Click" />
+                    <Button Style="{StaticResource Knopf}" Content="Abbrechen" Margin="10,0,0,0" MinWidth="112"
+                            ToolTip="Abbrechen (Esc)"
+                            Command="{Binding DataContext.AbbrechenCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

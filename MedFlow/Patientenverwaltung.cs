@@ -1,29 +1,45 @@
-﻿namespace MedFlow;
+﻿using MedFlow.Daten;
+using MedFlow.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedFlow;
 
 public class Patientenverwaltung
 {
-    private readonly List<Patient> _patienten = new();
+    private readonly MedFlowDbCxt _dbCxt;
 
-    public bool TryAnlegen(Patient patient)
+
+    public Patientenverwaltung(MedFlowDbCxt dbCxt)
     {
-        ArgumentNullException.ThrowIfNull(patient);
+        _dbCxt = dbCxt;
+    }
 
-        bool patientExistiert = _patienten.Any(
-            p => string.Equals(
-                p.Versichertennummer,
-                patient.Versichertennummer,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
 
-        if (patientExistiert)
+    public async Task<bool> TryAnlegen(Patient pat)
+    {
+        ArgumentNullException.ThrowIfNull(pat);
+
+        bool pExist = await _dbCxt.Patienten.AnyAsync(p => p.Vnr == pat.Vnr);
+
+        if (pExist)
+
             return false;
-        _patienten.Add(patient);
+
+        await 
+            _dbCxt.Patienten.AddAsync(pat);
+
+        await 
+            _dbCxt.SaveChangesAsync();
+
         return true;
     }
 
-    public IReadOnlyList<Patient> AlleAbrufen()
+    public async Task<List<Patient>> AlleAbrufen()
     {
-        return _patienten;
+        var plst = await  
+            
+            _dbCxt.Patienten.ToListAsync();
+
+        return  plst;
     }
 }
