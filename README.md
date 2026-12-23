@@ -2,22 +2,41 @@
 
 [![CI](https://github.com/Azlan-Ainto/MedFlow/actions/workflows/dotnet.yml/badge.svg)](https://github.com/Azlan-Ainto/MedFlow/actions/workflows/dotnet.yml)
 
-Praxisverwaltung als Konsolenanwendung – Lern- und Portfolioprojekt für C# und .NET.
+Praxisverwaltung als Desktop-Anwendung für Windows – Lern- und Portfolioprojekt für C#, .NET und WPF.
+
+![Patientenliste mit Register und Karteikarte](docs/medflow-hell.png)
 
 MedFlow entsteht schrittweise entlang echter Anforderungen: jede Funktion beginnt als Ticket,
 wird testgetrieben umgesetzt und über einen Feature-Branch nach `main` gebracht.
 
 ## Features
 
-- **Patienten anlegen** mit Validierung aller Pflichtfelder
+- **Patienten anlegen, bearbeiten und löschen**, dauerhaft gespeichert in einer SQLite-Datenbank
+- **Karteikasten**: Patientenliste mit A–Z-Register, das zum gewählten Buchstaben springt
+- **Suche** nach Name, Versichertennummer oder Geburtsdatum, tolerant gegenüber Umlauten und
+  Akzenten: `mueller` findet Müller, `jose` findet José
 - **Namensregeln**, die auch echte Namen zulassen: Buchstaben inklusive Umlauten und Akzenten,
   dazu Leerzeichen, Bindestrich und Apostroph (`Anna-Lena`, `O'Brien`, `van der Berg`, `José`).
   Ein Name muss mindestens einen Buchstaben enthalten.
-- **Geburtsdatum** darf nicht in der Zukunft liegen. Eingabeformate: `dd.MM.yyyy` und `dd/MM/yyyy`.
-  Ungültige Eingaben werden sofort beim Eintippen abgewiesen – nur das betroffene Feld wird erneut abgefragt.
-- **Dublettenprüfung** der Versichertennummer, unabhängig von Groß- und Kleinschreibung
+- **Geburtsdatum** darf nicht in der Zukunft liegen. Auch `14.3.1985` und `14031985`
+  werden verstanden. Zweistellige Jahre nicht, weil `30` sowohl 1930 als auch 2030 heißen könnte.
+- **Dublettenprüfung** der Versichertennummer, unabhängig von Groß- und Kleinschreibung,
+  zusätzlich abgesichert durch einen eindeutigen Index in der Datenbank
 - **Eingaben werden getrimmt**, damit `A123` und `A123 ` nicht als zwei verschiedene Nummern gelten
-- **Patientenliste anzeigen**
+- **Helles und dunkles Farbthema**, wahlweise passend zu Windows; der Windows-Kontrastmodus wird unterstützt
+- **Komplett per Tastatur bedienbar**
+
+| Taste | Wirkung |
+|---|---|
+| `Strg+N` | Neuer Patient |
+| `Strg+F` | Suchen |
+| `↓` oder `Eingabe` im Suchfeld | In die Liste wechseln |
+| `F2` | Ausgewählten Patienten bearbeiten |
+| `Eingabe` oder `Strg+S` | Speichern |
+| `Esc` | Abbrechen bzw. Suche leeren |
+| `Entf` in der Liste | Patienten löschen (mit Rückfrage) |
+
+![Bearbeiten im dunklen Farbthema](docs/medflow-dunkel.png)
 
 ## Technologien
 
@@ -25,39 +44,72 @@ wird testgetrieben umgesetzt und über einen Feature-Branch nach `main` gebracht
 |---|---|
 | Sprache & Laufzeit | C# 14, .NET 10 (LTS) |
 | Entwicklungsumgebung | Visual Studio 2026 |
+| Oberfläche | WPF mit MVVM (CommunityToolkit.Mvvm) |
+| Datenbank | SQLite über Entity Framework Core, Schema per Migrationen |
 | Tests | xUnit (`[Fact]`, `[Theory]`/`[InlineData]`) |
 | Versionsverwaltung | Git, GitHub, Feature-Branches |
 | CI | GitHub Actions – Build und Tests bei jedem Push auf `main` und bei jedem Pull Request |
+
+## Warum WPF?
+
+MedFlow läuft an einem Windows-Arbeitsplatz, speichert Patientendaten lokal und lebt von schneller
+Tastatureingabe. Daran wurden die Möglichkeiten gemessen:
+
+| Framework | Bewertung für MedFlow |
+|---|---|
+| **WPF** | Gewählt. Teil von .NET, startet ohne Server und ohne Zusatzlaufzeit, volle Kontrolle über Tastatur, Fokus und Darstellung. Datenbindung passt direkt zu den ViewModels. |
+| .NET MAUI | Lohnt sich, wenn dieselbe App auch auf Android, iOS oder macOS laufen soll. Das ist hier nicht gefordert, und die Bedienelemente sind stärker auf Mobilgeräte ausgelegt. |
+| ASP.NET Core Blazor | Die richtige Wahl für mehrere Arbeitsplätze im Browser. Dann braucht es aber Server, Anmeldung und Rechteverwaltung, bevor echte Patientendaten sicher sind. |
+| WinUI 3 | Microsofts Empfehlung für neue Windows-Apps. Bringt mit dem Windows App SDK eine zusätzliche Abhängigkeit mit, ohne dass MedFlow deren Funktionen braucht. |
+
+Die Entscheidung ist umkehrbar: `MedFlow` enthält Domäne, Datenbank, Service und ViewModels ohne
+eine einzige WPF-Referenz. Eine spätere REST-API oder Blazor-Oberfläche kann darauf aufsetzen.
 
 ## Projektstruktur
 
 ```
 MedFlow/
 ├── MedFlow.slnx                     Projektmappe
-├── MedFlow/                         Konsolenanwendung
-│   ├── Patient.cs                   Domäne: Patient samt Validierungsregeln
-│   ├── Patientenverwaltung.cs       Domäne: Bestand, Dublettenprüfung
-│   └── Program.cs                   Oberfläche: Menü und Eingaben
+├── MedFlow/                         Kern, unabhängig von der Oberfläche
+│   ├── Models/                      Domäne: Patient samt Validierungsregeln
+│   ├── Daten/                       DbContext, Speicherort, Migrationen
+│   ├── Repositories/                Datenbankzugriff
+│   ├── Services/                    Anwendungsfälle, Dublettenprüfung
+│   ├── ViewModels/                  Zustand und Befehle der Oberfläche
+│   └── Patientenverwaltung.cs       Einfacher Zugang für die Konsole
+├── MedFlow.Desktop/                 WPF-Anwendung
+│   ├── Themen/                      Farben (hell, dunkel, Kontrast) und Stile
+│   └── Views/                       Fenster, Karteikarte, Formular
+├── MedFlow.Konsole/                 Ursprüngliche Konsolenoberfläche
 ├── MedFlow.Tests/                   xUnit-Testprojekt
-│   ├── PatientTests.cs
-│   └── PatientenverwaltungTests.cs
 ├── .github/workflows/dotnet.yml     CI-Pipeline
 ├── LEARNING_PROGRESS.md             Entwicklertagebuch
 └── README.md
 ```
 
-Die Domäne kennt keine Konsole: `Patient` und `Patientenverwaltung` melden Fehler über
-Exceptions bzw. Rückgabewerte, die Textausgabe findet ausschließlich in `Program.cs` statt.
+Abhängigkeiten zeigen nur in eine Richtung: Oberfläche → ViewModel → Service → Repository → Datenbank.
+Die Domäne meldet Fehler über Exceptions, die Oberfläche entscheidet, wie sie angezeigt werden.
 
 ## Ausführen
 
 ```bash
 git clone https://github.com/Azlan-Ainto/MedFlow.git
 cd MedFlow
-dotnet run --project MedFlow
+dotnet run --project MedFlow.Desktop
 ```
 
-Voraussetzung: .NET 10 SDK.
+Voraussetzung: Windows 10 oder 11 und das .NET 10 SDK.
+
+Die Daten liegen in `%LOCALAPPDATA%\MedFlow\medflow.db`. Mit der Umgebungsvariable `MEDFLOW_DB`
+lässt sich eine andere Datei wählen, zum Beispiel zum Ausprobieren. Die Konsolenoberfläche
+(`dotnet run --project MedFlow.Konsole`) arbeitet mit derselben Datenbank.
+
+Nach einer Änderung am Modell wird eine Migration erzeugt; angewendet wird sie beim nächsten Start:
+
+```bash
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add <Name> --project MedFlow --output-dir Daten/Migrationen
+```
 
 ## Tests
 
@@ -65,32 +117,17 @@ Voraussetzung: .NET 10 SDK.
 dotnet test
 ```
 
-Derzeit 32 Tests über Pflichtfeldprüfung, Namensregeln, Geburtsdatum, Trimmen und Dublettenprüfung.
-
-## Beispielverwendung
-
-```
-=== MedFlow ===
-
-1) Patient anlegen
-2) Alle Patienten anzeigen
-0) Beenden
-
-Auswahl: 1
-Geben Sie Vorname ein: Anna-Lena
-Geben Sie Nachname ein: O'Brien
-Geben Sie Versichertennummer ein: A123456789
-Geben Sie Geburtsdatum ein: 14.03.1985
-Patient wurde erfolgreich angelegt.
-```
+Derzeit 78 Tests über Validierung, Dublettenprüfung, Anlegen, Ändern und Löschen gegen eine echte
+SQLite-Datenbank im Arbeitsspeicher sowie Suche, Sortierung und Formularverhalten der ViewModels.
 
 ## Projektstatus
 
 In aktiver Entwicklung.
 
-Die Patienten werden bisher nur im Arbeitsspeicher gehalten und sind nach dem Beenden der
-Anwendung verloren. Der nächste Entwicklungsschritt ist die Persistenz mit SQL und
-Entity Framework Core.
+Patienten werden dauerhaft in SQLite gespeichert und über die Desktop-Anwendung verwaltet.
+
+MedFlow ist ein Lernprojekt und **nicht für echte Patientendaten gedacht**: Es gibt keine Anmeldung,
+und die Datenbankdatei ist nicht verschlüsselt.
 
 ## Commit-Konventionen
 
